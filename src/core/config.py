@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import os
 
@@ -71,7 +71,7 @@ def load_settings(project_dir: Path | None = None) -> Settings:
     root = (project_dir or Path(__file__).resolve().parents[2]).resolve()
     workspace = root.parent
     freshness_threshold_days = 180
-    source_from_date = (datetime.now(UTC).date() - timedelta(days=freshness_threshold_days)).isoformat()
+    source_from_date = (datetime.now(timezone.utc).date() - timedelta(days=freshness_threshold_days)).isoformat()
 
     load_dotenv(workspace / ".env")
     load_dotenv(root / ".env", override=False)
@@ -108,8 +108,12 @@ def load_settings(project_dir: Path | None = None) -> Settings:
         comparison_report=data_dir / "reports" / "corruption_report.md",
     )
 
+    provider = os.getenv("LLM_PROVIDER", "gemini")
+    if os.getenv("LLM_URL") and os.getenv("LLM_KEY"):
+        provider = "custom"
+        
     return Settings(
-        llm_provider=os.getenv("LLM_PROVIDER", "gemini"),
+        llm_provider=provider,
         model_name=os.getenv("LLM_MODEL", "gemini-2.5-flash"),
         google_api_key=os.getenv("GOOGLE_API_KEY"),
         openai_api_key=os.getenv("OPENAI_API_KEY"),
@@ -117,8 +121,8 @@ def load_settings(project_dir: Path | None = None) -> Settings:
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY"),
         openrouter_base_url=os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-        custom_llm_api_key=os.getenv("CUSTOM_LLM_API_KEY"),
-        custom_llm_base_url=os.getenv("CUSTOM_LLM_BASE_URL"),
+        custom_llm_api_key=os.getenv("CUSTOM_LLM_API_KEY") or os.getenv("LLM_KEY"),
+        custom_llm_base_url=os.getenv("CUSTOM_LLM_BASE_URL") or os.getenv("LLM_URL"),
         embedding_model="sentence-transformers/all-MiniLM-L6-v2",
         baseline_collection_name="papers-baseline",
         corrupted_collection_name="papers-corrupted",
